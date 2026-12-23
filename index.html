@@ -1,13 +1,12 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head> 
+<head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>طلبيات مطعم الفرح</title>
+  <title>Al Farah Orders | طلبيات مطعم الفرح</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <!-- مكتبة تصدير الإكسل SheetJS -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -48,7 +47,6 @@
       margin: 0 auto;
     }
 
-    /* الهيدر */
     .header {
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -81,7 +79,6 @@
       gap: 10px;
     }
 
-    /* الأزرار */
     .btn {
       border: 1px solid var(--border);
       background: var(--bg-card);
@@ -140,7 +137,6 @@
       border-radius: 8px;
     }
 
-    /* شريط الفلاتر */
     .filters-bar {
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -166,7 +162,7 @@
       color: var(--text-muted);
     }
 
-    select, input[type="date"], input[type="number"], input[type="text"] {
+    select, input[type="date"], input[type="number"], input[type="text"], input[type="password"] {
       padding: 9px 12px;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -182,7 +178,6 @@
       background: #fff;
     }
 
-    /* بطاقات الأوبريتورز */
     .operators-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -223,6 +218,18 @@
 
     .operator-card:hover::before {
       opacity: 1;
+    }
+
+    .lock-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      font-size: 0.78rem;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 700;
     }
 
     .avatar-wrap {
@@ -271,9 +278,21 @@
       border-top: 1px solid var(--border);
       padding-top: 6px;
       margin-top: 2px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-inline: 6px;
     }
 
-    /* صفحة تفاصيل الموظف */
+    .share-pill {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
     .panel {
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -330,10 +349,9 @@
       color: var(--text-muted);
     }
 
-    /* بطاقات الإحصائيات */
     .summary-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
       gap: 14px;
       margin-bottom: 22px;
     }
@@ -353,12 +371,11 @@
     }
 
     .stat-box .value {
-      font-size: 1.55rem;
+      font-size: 1.5rem;
       font-weight: 800;
       color: var(--accent-dark);
     }
 
-    /* الجداول */
     .table-wrap {
       overflow-x: auto;
       border: 1px solid var(--border);
@@ -399,7 +416,6 @@
       font-size: 0.95rem;
     }
 
-    /* النافذة المنبثقة (Modal) للتصدير والطباعة */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -427,8 +443,25 @@
 
     .modal h3 {
       font-size: 1.25rem;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       color: var(--text-main);
+    }
+
+    .pin-input {
+      width: 100%;
+      text-align: center;
+      font-size: 1.5rem;
+      letter-spacing: 8px;
+      font-weight: 800;
+      margin: 12px 0;
+    }
+
+    .pin-error {
+      color: var(--danger);
+      font-size: 0.88rem;
+      font-weight: 700;
+      min-height: 20px;
+      text-align: center;
     }
 
     .checkbox-grid {
@@ -462,12 +495,11 @@
       flex-wrap: wrap;
       gap: 10px;
       justify-content: flex-end;
-      margin-top: 20px;
+      margin-top: 18px;
       padding-top: 14px;
       border-top: 1px solid var(--border);
     }
 
-    /* منطقة الطباعة */
     #printArea {
       display: none;
     }
@@ -551,11 +583,10 @@
 </head>
 <body>
   <div class="container">
-    <!-- الهيدر -->
     <header class="header">
       <div class="header-title">
-        <h1>طلبيات مطعم الفرح</h1>
-        <p>نظام تسجيل ومتابعة المكالمات والطلبيات اليومية للموظفين</p>
+        <h1>Al Farah Orders | طلبيات مطعم الفرح</h1>
+        <p>نظام تسجيل ومتابعة المكالمات والطلبيات اليومية ونسب المبيع</p>
       </div>
       <div class="header-actions">
         <button class="btn btn-success" onclick="openExportModal('excel')">📊 تصدير إلى إكسل</button>
@@ -563,7 +594,6 @@
       </div>
     </header>
 
-    <!-- فلاتر التاريخ -->
     <div class="filters-bar">
       <div class="filter-group">
         <label for="yearFilter">السنة:</label>
@@ -597,15 +627,13 @@
           <option value="month">آخر 30 يوم</option>
         </select>
       </div>
-      <button class="btn btn-danger btn-sm" style="margin-right:auto;" onclick="clearAllData()">مسح جميع السجلات</button>
+      <button class="btn btn-danger btn-sm" style="margin-right:auto;" onclick="requestClearAll()">🔒 مسح جميع السجلات</button>
     </div>
 
-    <!-- الشاشة الرئيسية: بطاقات الموظفين -->
     <section id="homeView">
       <div class="operators-grid" id="operatorsGrid"></div>
     </section>
 
-    <!-- شاشة تفاصيل الموظف -->
     <section id="detailView" class="panel hidden">
       <div class="panel-header">
         <div class="op-identity">
@@ -618,7 +646,6 @@
         <button class="btn" onclick="goHome()">↩️ رجوع للرئيسية</button>
       </div>
 
-      <!-- نموذج الإدخال -->
       <form class="entry-form" onsubmit="addEntry(event)">
         <div class="form-group">
           <label for="entryDate">التاريخ</label>
@@ -639,7 +666,6 @@
         <button type="submit" class="btn btn-primary" style="height:44px; justify-content:center;">+ إضافة السجل</button>
       </form>
 
-      <!-- إحصائيات الموظف -->
       <div class="summary-grid">
         <div class="stat-box">
           <div class="label">عدد الأيام المسجلة</div>
@@ -657,9 +683,12 @@
           <div class="label">المجموع الكلي (المبلغ)</div>
           <div class="value" id="statAmount">0</div>
         </div>
+        <div class="stat-box">
+          <div class="label">نسبة المبيع من الكل</div>
+          <div class="value" id="statShare">0%</div>
+        </div>
       </div>
 
-      <!-- جدول سجلات الموظف -->
       <div class="table-wrap">
         <table>
           <thead>
@@ -668,13 +697,29 @@
               <th>عدد المكالمات</th>
               <th>عدد الطلبيات</th>
               <th>مجموع الطلبيات</th>
-              <th>إجراء</th>
+              <th>إجراء (المدير)</th>
             </tr>
           </thead>
           <tbody id="detailTableBody"></tbody>
         </table>
       </div>
     </section>
+  </div>
+
+  <!-- نافذة إدخال رمز PIN -->
+  <div class="modal-backdrop" id="pinModal">
+    <div class="modal" style="max-width:380px;">
+      <h3 id="pinModalTitle">أدخل رمز PIN</h3>
+      <p id="pinModalDesc" style="font-size:0.9rem; color:var(--text-muted);"></p>
+      <form onsubmit="submitPin(event)">
+        <input type="password" inputmode="numeric" maxlength="4" id="pinInput" class="pin-input" placeholder="••••" autocomplete="off" required />
+        <div class="pin-error" id="pinError"></div>
+        <div class="modal-actions" style="justify-content:center;">
+          <button type="button" class="btn" onclick="closePinModal()">إلغاء</button>
+          <button type="submit" class="btn btn-primary">تأكيد</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- نافذة تصدير الإكسل والطباعة -->
@@ -698,14 +743,10 @@
     </div>
   </div>
 
-  <!-- منطقة الطباعة المخفية -->
   <div id="printArea"></div>
-
-  <!-- إشعار صغير -->
   <div class="toast" id="toast"></div>
 
   <script>
-    // أيقونات SVG بسيطة وهادئة للشباب والبنات
     const maleAvatar = `
       <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
         <circle cx="40" cy="40" r="40" fill="#efe7db"/>
@@ -731,19 +772,21 @@
         <path d="M36.5 41.5 Q40 44.5 43.5 41.5" stroke="#a65d57" stroke-width="2" fill="none" stroke-linecap="round"/>
       </svg>`;
 
+    const ADMIN_PIN = '1006'; // رمز يزن (المدير) للحذف والمسح
+
     const OPERATORS = [
-      { id: 'yazan', name: 'يزن', avatar: maleAvatar },
-      { id: 'hadeel', name: 'هديل', avatar: femaleAvatar },
-      { id: 'shahd', name: 'شهد', avatar: femaleAvatar },
-      { id: 'basel', name: 'باسل', avatar: maleAvatar }
+      { id: 'yazan', name: 'يزن', pin: '1006', avatar: maleAvatar },
+      { id: 'hala', name: 'حلا', pin: '1013', avatar: femaleAvatar },
+      { id: 'shahd', name: 'شهد', pin: '1014', avatar: femaleAvatar },
+      { id: 'basel', name: 'باسل', pin: '1010', avatar: maleAvatar }
     ];
 
     const STORAGE_KEY = 'farah_restaurant_orders_v2';
     let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
     let currentOperatorId = null;
+    let pendingPinAction = null;
 
     function init() {
-      // تعبئة السنوات من 2026 وما بعد
       const yearSelect = document.getElementById('yearFilter');
       const currentYear = Math.max(2026, new Date().getFullYear());
       for (let y = 2026; y <= currentYear + 5; y++) {
@@ -753,14 +796,12 @@
         yearSelect.appendChild(opt);
       }
 
-      // تعيين تاريخ اليوم كقيمة افتراضية في نموذج الإدخال
       const today = new Date();
       const yyyy = Math.max(2026, today.getFullYear());
       const mm = String(today.getMonth() + 1).padStart(2, '0');
       const dd = String(today.getDate()).padStart(2, '0');
       document.getElementById('entryDate').value = `${yyyy}-${mm}-${dd}`;
 
-      // تعبئة خيارات الموظفين في نافذة التصدير والطباعة
       const cbList = document.getElementById('opsCheckboxList');
       cbList.innerHTML = OPERATORS.map(op => `
         <label class="checkbox-item">
@@ -781,6 +822,37 @@
       t.textContent = msg;
       t.classList.add('show');
       setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    // إدارة نافذة الـ PIN
+    function openPinModal({ title, desc, expectedPins, onSuccess }) {
+      document.getElementById('pinModalTitle').textContent = title;
+      document.getElementById('pinModalDesc').textContent = desc;
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinError').textContent = '';
+      pendingPinAction = { expectedPins, onSuccess };
+      document.getElementById('pinModal').classList.add('open');
+      setTimeout(() => document.getElementById('pinInput').focus(), 100);
+    }
+
+    function closePinModal() {
+      document.getElementById('pinModal').classList.remove('open');
+      pendingPinAction = null;
+    }
+
+    function submitPin(e) {
+      e.preventDefault();
+      if (!pendingPinAction) return;
+      const entered = document.getElementById('pinInput').value.trim();
+      if (pendingPinAction.expectedPins.includes(entered)) {
+        const callback = pendingPinAction.onSuccess;
+        closePinModal();
+        callback();
+      } else {
+        document.getElementById('pinError').textContent = 'رمز PIN غير صحيح، حاول مرة أخرى.';
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinInput').focus();
+      }
     }
 
     function getFilteredRecords(opId = null) {
@@ -820,8 +892,18 @@
       return { days, calls, orders, amount };
     }
 
+    function getGrandTotalAmount() {
+      const allFiltered = getFilteredRecords(null);
+      return calcStats(allFiltered).amount;
+    }
+
     function formatNum(n) {
       return Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
+    function formatShare(amount, grandTotal) {
+      if (!grandTotal || grandTotal <= 0) return '0%';
+      return ((amount / grandTotal) * 100).toFixed(1) + '%';
     }
 
     function renderAll() {
@@ -832,25 +914,41 @@
     }
 
     function renderOperatorsGrid() {
+      const grandTotal = getGrandTotalAmount();
       const grid = document.getElementById('operatorsGrid');
       grid.innerHTML = OPERATORS.map(op => {
         const list = getFilteredRecords(op.id);
         const st = calcStats(list);
+        const share = formatShare(st.amount, grandTotal);
         return `
-          <div class="operator-card" onclick="openOperator('${op.id}')">
+          <div class="operator-card" onclick="requestOpenOperator('${op.id}')">
+            <span class="lock-badge">🔒 PIN</span>
             <div class="avatar-wrap">${op.avatar}</div>
             <h2>${op.name}</h2>
             <div class="card-stats">
               <div><span>المكالمات</span><strong>${formatNum(st.calls)}</strong></div>
               <div><span>الطلبيات</span><strong>${formatNum(st.orders)}</strong></div>
               <div class="full-row">
-                <span>المجموع الكلي (${st.days} يوم)</span>
-                <strong>${formatNum(st.amount)}</strong>
+                <div style="text-align:right;">
+                  <span>المجموع (${st.days} يوم)</span>
+                  <strong>${formatNum(st.amount)}</strong>
+                </div>
+                <span class="share-pill">${share}</span>
               </div>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    function requestOpenOperator(opId) {
+      const op = OPERATORS.find(o => o.id === opId);
+      openPinModal({
+        title: `الدخول إلى صفحة ${op.name}`,
+        desc: `أدخل رمز PIN الخاص بـ ${op.name} أو رمز المدير لفتح الصفحة.`,
+        expectedPins: [op.pin, ADMIN_PIN],
+        onSuccess: () => openOperator(opId)
+      });
     }
 
     function openOperator(opId) {
@@ -874,11 +972,13 @@
 
       const list = getFilteredRecords(opId);
       const st = calcStats(list);
+      const grandTotal = getGrandTotalAmount();
 
       document.getElementById('statDays').textContent = formatNum(st.days);
       document.getElementById('statCalls').textContent = formatNum(st.calls);
       document.getElementById('statOrders').textContent = formatNum(st.orders);
       document.getElementById('statAmount').textContent = formatNum(st.amount);
+      document.getElementById('statShare').textContent = formatShare(st.amount, grandTotal);
 
       const tbody = document.getElementById('detailTableBody');
       if (list.length === 0) {
@@ -893,7 +993,7 @@
           <td>${formatNum(r.orders)}</td>
           <td><strong>${formatNum(r.total)}</strong></td>
           <td>
-            <button class="btn btn-danger btn-sm" onclick="deleteEntry('${r.id}')">حذف</button>
+            <button class="btn btn-danger btn-sm" onclick="requestDeleteEntry('${r.id}')">🔒 حذف</button>
           </td>
         </tr>
       `).join('');
@@ -925,23 +1025,35 @@
       showToast('تم حفظ السجل بنجاح');
     }
 
-    function deleteEntry(id) {
-      if (!confirm('هل تريد حذف هذا السجل؟')) return;
-      records = records.filter(r => r.id !== id);
-      saveRecords();
-      renderAll();
-      showToast('تم حذف السجل');
+    function requestDeleteEntry(id) {
+      openPinModal({
+        title: 'تأكيد حذف السجل (المدير)',
+        desc: 'حذف السجلات محصور بالمدير فقط. أدخل رمز المدير (يزن) للمتابعة.',
+        expectedPins: [ADMIN_PIN],
+        onSuccess: () => {
+          records = records.filter(r => r.id !== id);
+          saveRecords();
+          renderAll();
+          showToast('تم حذف السجل');
+        }
+      });
     }
 
-    function clearAllData() {
-      if (!confirm('هل أنت متأكد من مسح جميع السجلات لكل الموظفين؟')) return;
-      records = [];
-      saveRecords();
-      renderAll();
-      showToast('تم مسح جميع السجلات');
+    function requestClearAll() {
+      openPinModal({
+        title: 'مسح جميع السجلات (المدير)',
+        desc: 'هذا الإجراء سيمسح جميع بيانات كل الموظفين. أدخل رمز المدير للمتابعة.',
+        expectedPins: [ADMIN_PIN],
+        onSuccess: () => {
+          if (!confirm('تأكيد نهائي: مسح جميع السجلات لكل الموظفين؟')) return;
+          records = [];
+          saveRecords();
+          renderAll();
+          showToast('تم مسح جميع السجلات');
+        }
+      });
     }
 
-    // نافذة التصدير والطباعة
     function openExportModal(mode) {
       document.getElementById('modalTitle').textContent =
         mode === 'excel' ? 'تصدير البيانات إلى ملف إكسل' : 'طباعة تقرير الطلبيات';
@@ -983,6 +1095,7 @@
         return;
       }
 
+      const grandTotal = getGrandTotalAmount();
       const summaryRows = [];
       const detailRows = [];
 
@@ -996,7 +1109,8 @@
           'عدد الأيام المسجلة': st.days,
           'مجموع المكالمات': st.calls,
           'مجموع عدد الطلبيات': st.orders,
-          'المجموع الكلي (المبلغ)': st.amount
+          'المجموع الكلي (المبلغ)': st.amount,
+          'نسبة المبيع': formatShare(st.amount, grandTotal)
         });
 
         list.forEach(r => {
@@ -1016,9 +1130,8 @@
         const wsDetails = XLSX.utils.json_to_sheet(detailRows);
         XLSX.utils.book_append_sheet(wb, wsSummary, 'الملخص');
         XLSX.utils.book_append_sheet(wb, wsDetails, 'التفاصيل اليومية');
-        XLSX.writeFile(wb, `طلبيات_مطعم_الفرح_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        XLSX.writeFile(wb, `Al_Farah_Orders_${new Date().toISOString().slice(0, 10)}.xlsx`);
       } else {
-        // بديل CSV تلقائي في حال عدم وجود إنترنت
         const headers = ['الموظف', 'التاريخ', 'عدد المكالمات', 'عدد الطلبيات', 'مجموع الطلبيات'];
         const csvLines = [headers.join(',')];
         detailRows.forEach(r => {
@@ -1027,7 +1140,7 @@
         const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
-        link.download = `طلبيات_مطعم_الفرح.csv`;
+        link.download = `Al_Farah_Orders.csv`;
         link.click();
       }
 
@@ -1042,6 +1155,7 @@
         return;
       }
 
+      const grandTotalAll = getGrandTotalAmount();
       let grandCalls = 0, grandOrders = 0, grandAmount = 0;
       const summaryRowsHtml = [];
       const detailsHtml = [];
@@ -1061,6 +1175,7 @@
             <td>${formatNum(st.calls)}</td>
             <td>${formatNum(st.orders)}</td>
             <td><strong>${formatNum(st.amount)}</strong></td>
+            <td>${formatShare(st.amount, grandTotalAll)}</td>
           </tr>
         `);
 
@@ -1090,7 +1205,7 @@
       });
 
       document.getElementById('printArea').innerHTML = `
-        <h2>تقرير طلبيات مطعم الفرح</h2>
+        <h2>تقرير طلبيات مطعم الفرح | Al Farah Orders</h2>
         <div class="print-meta">
           الفترة: ${getFilterDescription()} | تاريخ الطباعة: ${new Date().toLocaleDateString('ar-SY')}
         </div>
@@ -1103,6 +1218,7 @@
               <th>مجموع المكالمات</th>
               <th>مجموع الطلبيات</th>
               <th>المجموع الكلي</th>
+              <th>نسبة المبيع</th>
             </tr>
           </thead>
           <tbody>
@@ -1113,6 +1229,7 @@
               <td>${formatNum(grandCalls)}</td>
               <td>${formatNum(grandOrders)}</td>
               <td>${formatNum(grandAmount)}</td>
+              <td>${formatShare(grandAmount, grandTotalAll)}</td>
             </tr>
           </tbody>
         </table>
