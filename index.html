@@ -178,6 +178,20 @@
       background: #fff;
     }
 
+    .sync-status {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--success);
+      background: #eef5f0;
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+
+    .sync-status.offline {
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
     .operators-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -450,8 +464,8 @@
     .pin-input {
       width: 100%;
       text-align: center;
-      font-size: 1.5rem;
-      letter-spacing: 8px;
+      font-size: 1.4rem;
+      letter-spacing: 5px;
       font-weight: 800;
       margin: 12px 0;
     }
@@ -589,6 +603,8 @@
         <p>نظام تسجيل ومتابعة المكالمات والطلبيات اليومية ونسب المبيع</p>
       </div>
       <div class="header-actions">
+        <span class="sync-status" id="syncStatus">Supabase: جاري الاتصال...</span>
+        <button class="btn" onclick="syncFromSupabase(true)">🔄 تحديث</button>
         <button class="btn btn-success" onclick="openExportModal('excel')">📊 تصدير إلى إكسل</button>
         <button class="btn btn-primary" onclick="openExportModal('print')">🖨️ طباعة تقرير</button>
       </div>
@@ -712,7 +728,7 @@
       <h3 id="pinModalTitle">أدخل رمز PIN</h3>
       <p id="pinModalDesc" style="font-size:0.9rem; color:var(--text-muted);"></p>
       <form onsubmit="submitPin(event)">
-        <input type="password" inputmode="numeric" maxlength="4" id="pinInput" class="pin-input" placeholder="••••" autocomplete="off" required />
+        <input type="password" maxlength="12" id="pinInput" class="pin-input" placeholder="••••" autocomplete="off" required />
         <div class="pin-error" id="pinError"></div>
         <div class="modal-actions" style="justify-content:center;">
           <button type="button" class="btn" onclick="closePinModal()">إلغاء</button>
@@ -747,6 +763,10 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    const SUPABASE_REST_URL = 'https://kblhozeiixjogidqbixe.supabase.co/rest/v1/';
+    const SUPABASE_ANON_KEY = 'sb_publishable_O5jdhNjkNKxxDYl14F5g_A_xKCv8xqO';
+    const ORDERS_TABLE = 'orders';
+
     const maleAvatar = `
       <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
         <circle cx="40" cy="40" r="40" fill="#efe7db"/>
@@ -772,21 +792,82 @@
         <path d="M36.5 41.5 Q40 44.5 43.5 41.5" stroke="#a65d57" stroke-width="2" fill="none" stroke-linecap="round"/>
       </svg>`;
 
-    const ADMIN_PIN = '1006'; // رمز يزن (المدير) للحذف والمسح
+    const ADMIN_PIN = 'Y1006';
 
     const OPERATORS = [
-      { id: 'yazan', name: 'يزن', pin: '1006', avatar: maleAvatar },
+      { id: 'yazan', name: 'يزن', pin: 'Y1006', avatar: maleAvatar },
       { id: 'hala', name: 'حلا', pin: '1013', avatar: femaleAvatar },
       { id: 'shahd', name: 'شهد', pin: '1014', avatar: femaleAvatar },
       { id: 'basel', name: 'باسل', pin: '1010', avatar: maleAvatar }
     ];
 
-    const STORAGE_KEY = 'farah_restaurant_orders_v2';
-    let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    const CACHE_KEY = 'farah_restaurant_orders_cache_v3';
+    let records = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]');
     let currentOperatorId = null;
     let pendingPinAction = null;
 
-    function init() {
+    function isSupabaseConfigured() {
+      return Boolean(SUPABASE_REST_URL && SUPABASE_ANON_KEY);
+    }
+
+    function getRestBase() {
+      return SUPABASE_REST_URL.replace(/\/+$/, '');
+    }
+
+    function setSyncStatus(text, isOffline = false) {
+      const el = document.getElementById('syncStatus');
+      el.textContent = text;
+      el.classList.toggle('offline', isOffline);
+    }
+
+    async function sbRequest(path, options = {}) {
+      const cleanPath = String(path).replace(/^\/+/, '');
+      const headers = {
+        apikey: SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json',
+        ...(options.headers || {})
+      };
+      if (SUPABASE_ANON_KEY.split('.').length === 3) {
+        headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
+      }
+      const res = await fetch(`${getRestBase()}/${cleanPath}`, { ...options, headers });
+      if (!res.ok) {
+        const msg = await res.text();
+        throw new Error(msg || `HTTP ${res.status}`);
+      }
+      if (res.status === 204) return null;
+      return res.json();
+    }
+
+    async function syncFromSupabase(notify = false) {
+      if (!isSupabaseConfigured()) {
+        setSyncStatus('Supabase: غير مهيأ', true);
+        renderAll();
+        return;
+      }
+      try {
+        setSyncStatus('Supabase: مزامنة...');
+        const rows = await sbRequest(`${ORDERS_TABLE}?select=id,operator_id,date,calls,orders_count,total&order=date.desc`);
+        records = (rows || []).map(r => ({
+          id: String(r.id),
+          operatorId: r.operator_id,
+          date: r.date,
+          calls: Number(r.calls || 0),
+          orders: Number(r.orders_count || 0),
+          total: Number(r.total || 0)
+        }));
+        localStorage.setItem(CACHE_KEY, JSON.stringify(records));
+        setSyncStatus('Supabase: متصل');
+        renderAll();
+        if (notify) showToast('تمت المزامنة مع Supabase');
+      } catch (err) {
+        console.error(err);
+        setSyncStatus('Supabase: خطأ اتصال', true);
+        if (notify) showToast('تعذر الاتصال بـ Supabase، تم عرض النسخة المحلية');
+      }
+    }
+
+    async function init() {
       const yearSelect = document.getElementById('yearFilter');
       const currentYear = Math.max(2026, new Date().getFullYear());
       for (let y = 2026; y <= currentYear + 5; y++) {
@@ -811,20 +892,20 @@
       `).join('');
 
       renderAll();
+      await syncFromSupabase(false);
     }
 
-    function saveRecords() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    function saveCache() {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(records));
     }
 
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2400);
+      setTimeout(() => t.classList.remove('show'), 2600);
     }
 
-    // إدارة نافذة الـ PIN
     function openPinModal({ title, desc, expectedPins, onSuccess }) {
       document.getElementById('pinModalTitle').textContent = title;
       document.getElementById('pinModalDesc').textContent = desc;
@@ -893,8 +974,7 @@
     }
 
     function getGrandTotalAmount() {
-      const allFiltered = getFilteredRecords(null);
-      return calcStats(allFiltered).amount;
+      return calcStats(getFilteredRecords(null)).amount;
     }
 
     function formatNum(n) {
@@ -945,7 +1025,7 @@
       const op = OPERATORS.find(o => o.id === opId);
       openPinModal({
         title: `الدخول إلى صفحة ${op.name}`,
-        desc: `أدخل رمز PIN الخاص بـ ${op.name} أو رمز المدير لفتح الصفحة.`,
+        desc: `أدخل رمز PIN الخاص بـ ${op.name} أو رمز المدير (Y1006) لفتح الصفحة.`,
         expectedPins: [op.pin, ADMIN_PIN],
         onSuccess: () => openOperator(opId)
       });
@@ -999,41 +1079,71 @@
       `).join('');
     }
 
-    function addEntry(e) {
+    async function addEntry(e) {
       e.preventDefault();
       if (!currentOperatorId) return;
 
-      const date = document.getElementById('entryDate').value;
-      const calls = Number(document.getElementById('entryCalls').value);
-      const orders = Number(document.getElementById('entryOrders').value);
-      const total = Number(document.getElementById('entryTotal').value);
-
-      records.push({
+      const newRecord = {
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
         operatorId: currentOperatorId,
-        date,
-        calls,
-        orders,
-        total
-      });
+        date: document.getElementById('entryDate').value,
+        calls: Number(document.getElementById('entryCalls').value),
+        orders: Number(document.getElementById('entryOrders').value),
+        total: Number(document.getElementById('entryTotal').value)
+      };
 
-      saveRecords();
+      records.push(newRecord);
+      saveCache();
+      renderAll();
+
+      if (isSupabaseConfigured()) {
+        try {
+          await sbRequest(ORDERS_TABLE, {
+            method: 'POST',
+            headers: { Prefer: 'return=minimal' },
+            body: JSON.stringify({
+              id: newRecord.id,
+              operator_id: newRecord.operatorId,
+              date: newRecord.date,
+              calls: newRecord.calls,
+              orders_count: newRecord.orders,
+              total: newRecord.total
+            })
+          });
+          setSyncStatus('Supabase: متصل');
+          showToast('تم حفظ السجل ومزامنته مع Supabase');
+        } catch (err) {
+          console.error(err);
+          setSyncStatus('Supabase: خطأ حفظ', true);
+          showToast('حُفظ محلياً، لكن تعذر رفعه إلى Supabase');
+        }
+      } else {
+        showToast('تم حفظ السجل محلياً');
+      }
+
       document.getElementById('entryCalls').value = '';
       document.getElementById('entryOrders').value = '';
       document.getElementById('entryTotal').value = '';
-      renderAll();
-      showToast('تم حفظ السجل بنجاح');
     }
 
     function requestDeleteEntry(id) {
       openPinModal({
         title: 'تأكيد حذف السجل (المدير)',
-        desc: 'حذف السجلات محصور بالمدير فقط. أدخل رمز المدير (يزن) للمتابعة.',
+        desc: 'حذف السجلات محصور بالمدير فقط. أدخل رمز المدير (Y1006) للمتابعة.',
         expectedPins: [ADMIN_PIN],
-        onSuccess: () => {
+        onSuccess: async () => {
           records = records.filter(r => r.id !== id);
-          saveRecords();
+          saveCache();
           renderAll();
+          if (isSupabaseConfigured()) {
+            try {
+              await sbRequest(`${ORDERS_TABLE}?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+              setSyncStatus('Supabase: متصل');
+            } catch (err) {
+              console.error(err);
+              setSyncStatus('Supabase: خطأ حذف', true);
+            }
+          }
           showToast('تم حذف السجل');
         }
       });
@@ -1042,13 +1152,22 @@
     function requestClearAll() {
       openPinModal({
         title: 'مسح جميع السجلات (المدير)',
-        desc: 'هذا الإجراء سيمسح جميع بيانات كل الموظفين. أدخل رمز المدير للمتابعة.',
+        desc: 'هذا الإجراء سيمسح جميع بيانات كل الموظفين. أدخل رمز المدير (Y1006) للمتابعة.',
         expectedPins: [ADMIN_PIN],
-        onSuccess: () => {
+        onSuccess: async () => {
           if (!confirm('تأكيد نهائي: مسح جميع السجلات لكل الموظفين؟')) return;
           records = [];
-          saveRecords();
+          saveCache();
           renderAll();
+          if (isSupabaseConfigured()) {
+            try {
+              await sbRequest(`${ORDERS_TABLE}?id=neq.__none__`, { method: 'DELETE' });
+              setSyncStatus('Supabase: متصل');
+            } catch (err) {
+              console.error(err);
+              setSyncStatus('Supabase: خطأ مسح', true);
+            }
+          }
           showToast('تم مسح جميع السجلات');
         }
       });
