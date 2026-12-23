@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>طلبيات مطعم الفرح</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <!-- مكتبة تصدير الإكسل SheetJS -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #f4f1ec;
+      --bg-card: #fffdf9;
+      --bg-soft: #ebe6de;
+      --text-main: #3e3a35;
+      --text-muted: #787166;
+      --accent: #a68a64;
+      --accent-dark: #876f4e;
+      --accent-soft: #efe7db;
+      --border: #dfd8cc;
+      --danger: #b5544a;
+      --danger-soft: #f9ebe9;
+      --success: #4a7c59;
+      --shadow: 0 8px 24px rgba(62, 58, 53, 0.06);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      background-image: radial-gradient(var(--border) 0.7px, transparent 0.7px);
+      background-size: 22px 22px;
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    /* الهيدر */
+    .header {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .header-title h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .header-title p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* الأزرار */
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      background: var(--bg-soft);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+    }
+
+    .btn-success:hover {
+      background: #3d684a;
+      border-color: #3d684a;
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: #e8c7c3;
+    }
+
+    .btn-danger:hover {
+      background: #f3dad6;
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      border-radius: 8px;
+    }
+
+    /* شريط الفلاتر */
+    .filters-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-group label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    select, input[type="date"], input[type="number"], input[type="text"] {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #faf8f4;
+      color: var(--text-main);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--accent);
+      background: #fff;
+    }
+
+    /* بطاقات الأوبريتورز */
+    .operators-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .operator-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 18px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: all 0.22s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .operator-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 4px;
+      background: var(--accent);
+      opacity: 0.4;
+      transition: opacity 0.2s;
+    }
+
+    .operator-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      box-shadow: 0 12px 28px rgba(62, 58, 53, 0.1);
+    }
+
+    .operator-card:hover::before {
+      opacity: 1;
+    }
+
+    .avatar-wrap {
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .operator-card h2 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+      color: var(--text-main);
+    }
+
+    .card-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--bg-main);
+      padding: 10px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+    }
+
+    .card-stats div span {
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    .card-stats div strong {
+      font-size: 1.05rem;
+      color: var(--text-main);
+    }
+
+    .card-stats .full-row {
+      grid-column: span 2;
+      border-top: 1px solid var(--border);
+      padding-top: 6px;
+      margin-top: 2px;
+    }
+
+    /* صفحة تفاصيل الموظف */
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .op-identity {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .op-identity .avatar-wrap {
+      width: 60px;
+      height: 60px;
+      margin: 0;
+    }
+
+    .entry-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      align-items: end;
+      background: var(--bg-main);
+      padding: 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 22px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    /* بطاقات الإحصائيات */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .stat-box {
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .stat-box .label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-box .value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--accent-dark);
+    }
+
+    /* الجداول */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+
+    th {
+      background: var(--bg-soft);
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: #faf8f4;
+    }
+
+    .empty-msg {
+      padding: 28px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* النافذة المنبثقة (Modal) للتصدير والطباعة */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(46, 42, 37, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 500px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+    }
+
+    .modal h3 {
+      font-size: 1.25rem;
+      margin-bottom: 16px;
+      color: var(--text-main);
+    }
+
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0 18px;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .checkbox-item input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* منطقة الطباعة */
+    #printArea {
+      display: none;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .container, .modal-backdrop {
+        display: none !important;
+      }
+      #printArea {
+        display: block !important;
+        padding: 20px;
+        color: #111;
+      }
+      #printArea h2 {
+        text-align: center;
+        margin-bottom: 6px;
+        font-size: 1.6rem;
+      }
+      #printArea .print-meta {
+        text-align: center;
+        color: #555;
+        margin-bottom: 20px;
+        font-size: 0.95rem;
+      }
+      #printArea table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+        min-width: auto;
+      }
+      #printArea th, #printArea td {
+        border: 1px solid #999;
+        padding: 8px 10px;
+        text-align: center;
+        font-size: 0.9rem;
+      }
+      #printArea th {
+        background: #eee !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      #printArea .print-section-title {
+        font-size: 1.15rem;
+        font-weight: 800;
+        margin: 18px 0 8px;
+        border-bottom: 2px solid #444;
+        padding-bottom: 4px;
+      }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: var(--text-main);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.25s ease;
+      pointer-events: none;
+      z-index: 2000;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- الهيدر -->
+    <header class="header">
+      <div class="header-title">
+        <h1>طلبيات مطعم الفرح</h1>
+        <p>نظام تسجيل ومتابعة المكالمات والطلبيات اليومية للموظفين</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-success" onclick="openExportModal('excel')">📊 تصدير إلى إكسل</button>
+        <button class="btn btn-primary" onclick="openExportModal('print')">🖨️ طباعة تقرير</button>
+      </div>
+    </header>
+
+    <!-- فلاتر التاريخ -->
+    <div class="filters-bar">
+      <div class="filter-group">
+        <label for="yearFilter">السنة:</label>
+        <select id="yearFilter" onchange="renderAll()">
+          <option value="all">الكل</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="monthFilter">الشهر:</label>
+        <select id="monthFilter" onchange="renderAll()">
+          <option value="all">كل الأشهر</option>
+          <option value="1">1 - يناير</option>
+          <option value="2">2 - فبراير</option>
+          <option value="3">3 - مارس</option>
+          <option value="4">4 - أبريل</option>
+          <option value="5">5 - مايو</option>
+          <option value="6">6 - يونيو</option>
+          <option value="7">7 - يوليو</option>
+          <option value="8">8 - أغسطس</option>
+          <option value="9">9 - سبتمبر</option>
+          <option value="10">10 - أكتوبر</option>
+          <option value="11">11 - نوفمبر</option>
+          <option value="12">12 - ديسمبر</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="periodFilter">الفترة:</label>
+        <select id="periodFilter" onchange="renderAll()">
+          <option value="all">حسب الفلتر أعلاه</option>
+          <option value="week">آخر 7 أيام</option>
+          <option value="month">آخر 30 يوم</option>
+        </select>
+      </div>
+      <button class="btn btn-danger btn-sm" style="margin-right:auto;" onclick="clearAllData()">مسح جميع السجلات</button>
+    </div>
+
+    <!-- الشاشة الرئيسية: بطاقات الموظفين -->
+    <section id="homeView">
+      <div class="operators-grid" id="operatorsGrid"></div>
+    </section>
+
+    <!-- شاشة تفاصيل الموظف -->
+    <section id="detailView" class="panel hidden">
+      <div class="panel-header">
+        <div class="op-identity">
+          <div class="avatar-wrap" id="detailAvatar"></div>
+          <div>
+            <h2 id="detailName" style="font-size:1.45rem;"></h2>
+            <p style="color:var(--text-muted); font-size:0.9rem;">إدخال ومتابعة المكالمات والطلبيات اليومية</p>
+          </div>
+        </div>
+        <button class="btn" onclick="goHome()">↩️ رجوع للرئيسية</button>
+      </div>
+
+      <!-- نموذج الإدخال -->
+      <form class="entry-form" onsubmit="addEntry(event)">
+        <div class="form-group">
+          <label for="entryDate">التاريخ</label>
+          <input type="date" id="entryDate" min="2026-01-01" required />
+        </div>
+        <div class="form-group">
+          <label for="entryCalls">عدد المكالمات اليومية</label>
+          <input type="number" id="entryCalls" min="0" placeholder="مثلاً: 45" required />
+        </div>
+        <div class="form-group">
+          <label for="entryOrders">عدد الطلبيات</label>
+          <input type="number" id="entryOrders" min="0" placeholder="مثلاً: 30" required />
+        </div>
+        <div class="form-group">
+          <label for="entryTotal">مجموع الطلبيات (المبلغ)</label>
+          <input type="number" id="entryTotal" min="0" step="0.01" placeholder="مثلاً: 1850" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="height:44px; justify-content:center;">+ إضافة السجل</button>
+      </form>
+
+      <!-- إحصائيات الموظف -->
+      <div class="summary-grid">
+        <div class="stat-box">
+          <div class="label">عدد الأيام المسجلة</div>
+          <div class="value" id="statDays">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">مجموع المكالمات</div>
+          <div class="value" id="statCalls">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">مجموع عدد الطلبيات</div>
+          <div class="value" id="statOrders">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">المجموع الكلي (المبلغ)</div>
+          <div class="value" id="statAmount">0</div>
+        </div>
+      </div>
+
+      <!-- جدول سجلات الموظف -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>التاريخ</th>
+              <th>عدد المكالمات</th>
+              <th>عدد الطلبيات</th>
+              <th>مجموع الطلبيات</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="detailTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- نافذة تصدير الإكسل والطباعة -->
+  <div class="modal-backdrop" id="exportModal">
+    <div class="modal">
+      <h3 id="modalTitle">طباعة تقرير / تصدير إكسل</h3>
+      <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:10px;">
+        اختر الموظفين الذين تريد تضمينهم في التقرير (يُطبق فلتر السنة والشهر والفترة الحالي):
+      </p>
+      <label class="checkbox-item" style="background:var(--accent-soft); margin-bottom:8px;">
+        <input type="checkbox" id="selectAllOps" checked onchange="toggleAllCheckboxes(this.checked)" />
+        تحديد الجميع
+      </label>
+      <div class="checkbox-grid" id="opsCheckboxList"></div>
+
+      <div class="modal-actions">
+        <button class="btn" onclick="closeExportModal()">إلغاء</button>
+        <button class="btn btn-success" onclick="exportToExcel()">📊 تحميل ملف إكسل</button>
+        <button class="btn btn-primary" onclick="printReport()">🖨️ طباعة الآن</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- منطقة الطباعة المخفية -->
+  <div id="printArea"></div>
+
+  <!-- إشعار صغير -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // أيقونات SVG بسيطة وهادئة للشباب والبنات
+    const maleAvatar = `
+      <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="40" cy="40" r="40" fill="#efe7db"/>
+        <path d="M18 76 C18 57, 62 57, 62 76" fill="#6f808c"/>
+        <rect x="34" y="47" width="12" height="10" rx="5" fill="#e8c3a2"/>
+        <circle cx="40" cy="34" r="15" fill="#efd0b4"/>
+        <path d="M25 32 C25 18, 55 18, 55 32 C52 25, 28 25, 25 32 Z" fill="#4a3f35"/>
+        <circle cx="34.5" cy="34.5" r="1.8" fill="#3e3a35"/>
+        <circle cx="45.5" cy="34.5" r="1.8" fill="#3e3a35"/>
+        <path d="M36 41 Q40 44.5 44 41" stroke="#8a5a44" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </svg>`;
+
+    const femaleAvatar = `
+      <svg viewBox="0 0 80 80" width="76" height="76" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="40" cy="40" r="40" fill="#f3e9e4"/>
+        <path d="M21 44 C21 20, 59 20, 59 44 L61 60 C55 58, 25 58, 19 60 Z" fill="#5c4638"/>
+        <path d="M18 76 C18 57, 62 57, 62 76" fill="#b0897b"/>
+        <rect x="34" y="47" width="12" height="10" rx="5" fill="#e8c3a2"/>
+        <circle cx="40" cy="35" r="14.5" fill="#f2d4b8"/>
+        <path d="M25.5 32 C27 21, 53 21, 54.5 32 C49 26, 31 26, 25.5 32 Z" fill="#5c4638"/>
+        <circle cx="34.8" cy="35.5" r="1.7" fill="#3e3a35"/>
+        <circle cx="45.2" cy="35.5" r="1.7" fill="#3e3a35"/>
+        <path d="M36.5 41.5 Q40 44.5 43.5 41.5" stroke="#a65d57" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </svg>`;
+
+    const OPERATORS = [
+      { id: 'yazan', name: 'يزن', avatar: maleAvatar },
+      { id: 'hadeel', name: 'هديل', avatar: femaleAvatar },
+      { id: 'shahd', name: 'شهد', avatar: femaleAvatar },
+      { id: 'basel', name: 'باسل', avatar: maleAvatar }
+    ];
+
+    const STORAGE_KEY = 'farah_restaurant_orders_v2';
+    let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let currentOperatorId = null;
+
+    function init() {
+      // تعبئة السنوات من 2026 وما بعد
+      const yearSelect = document.getElementById('yearFilter');
+      const currentYear = Math.max(2026, new Date().getFullYear());
+      for (let y = 2026; y <= currentYear + 5; y++) {
+        const opt = document.createElement('option');
+        opt.value = String(y);
+        opt.textContent = String(y);
+        yearSelect.appendChild(opt);
+      }
+
+      // تعيين تاريخ اليوم كقيمة افتراضية في نموذج الإدخال
+      const today = new Date();
+      const yyyy = Math.max(2026, today.getFullYear());
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      document.getElementById('entryDate').value = `${yyyy}-${mm}-${dd}`;
+
+      // تعبئة خيارات الموظفين في نافذة التصدير والطباعة
+      const cbList = document.getElementById('opsCheckboxList');
+      cbList.innerHTML = OPERATORS.map(op => `
+        <label class="checkbox-item">
+          <input type="checkbox" class="op-export-cb" value="${op.id}" checked onchange="syncSelectAll()" />
+          ${op.name}
+        </label>
+      `).join('');
+
+      renderAll();
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    function getFilteredRecords(opId = null) {
+      const year = document.getElementById('yearFilter').value;
+      const month = document.getElementById('monthFilter').value;
+      const period = document.getElementById('periodFilter').value;
+
+      const now = new Date();
+      now.setHours(23, 59, 59, 999);
+
+      return records.filter(r => {
+        if (opId && r.operatorId !== opId) return false;
+
+        const [y, m, d] = r.date.split('-').map(Number);
+        const recDate = new Date(y, m - 1, d);
+
+        if (period === 'week') {
+          const diffDays = (now - recDate) / (1000 * 60 * 60 * 24);
+          return diffDays >= 0 && diffDays <= 7;
+        }
+        if (period === 'month') {
+          const diffDays = (now - recDate) / (1000 * 60 * 60 * 24);
+          return diffDays >= 0 && diffDays <= 30;
+        }
+
+        if (year !== 'all' && String(y) !== year) return false;
+        if (month !== 'all' && String(m) !== month) return false;
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date));
+    }
+
+    function calcStats(list) {
+      const days = new Set(list.map(r => r.date)).size;
+      const calls = list.reduce((s, r) => s + Number(r.calls || 0), 0);
+      const orders = list.reduce((s, r) => s + Number(r.orders || 0), 0);
+      const amount = list.reduce((s, r) => s + Number(r.total || 0), 0);
+      return { days, calls, orders, amount };
+    }
+
+    function formatNum(n) {
+      return Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
+    function renderAll() {
+      renderOperatorsGrid();
+      if (currentOperatorId) {
+        renderOperatorDetail(currentOperatorId);
+      }
+    }
+
+    function renderOperatorsGrid() {
+      const grid = document.getElementById('operatorsGrid');
+      grid.innerHTML = OPERATORS.map(op => {
+        const list = getFilteredRecords(op.id);
+        const st = calcStats(list);
+        return `
+          <div class="operator-card" onclick="openOperator('${op.id}')">
+            <div class="avatar-wrap">${op.avatar}</div>
+            <h2>${op.name}</h2>
+            <div class="card-stats">
+              <div><span>المكالمات</span><strong>${formatNum(st.calls)}</strong></div>
+              <div><span>الطلبيات</span><strong>${formatNum(st.orders)}</strong></div>
+              <div class="full-row">
+                <span>المجموع الكلي (${st.days} يوم)</span>
+                <strong>${formatNum(st.amount)}</strong>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openOperator(opId) {
+      currentOperatorId = opId;
+      document.getElementById('homeView').classList.add('hidden');
+      document.getElementById('detailView').classList.remove('hidden');
+      renderOperatorDetail(opId);
+    }
+
+    function goHome() {
+      currentOperatorId = null;
+      document.getElementById('detailView').classList.add('hidden');
+      document.getElementById('homeView').classList.remove('hidden');
+      renderOperatorsGrid();
+    }
+
+    function renderOperatorDetail(opId) {
+      const op = OPERATORS.find(o => o.id === opId);
+      document.getElementById('detailAvatar').innerHTML = op.avatar;
+      document.getElementById('detailName').textContent = op.name;
+
+      const list = getFilteredRecords(opId);
+      const st = calcStats(list);
+
+      document.getElementById('statDays').textContent = formatNum(st.days);
+      document.getElementById('statCalls').textContent = formatNum(st.calls);
+      document.getElementById('statOrders').textContent = formatNum(st.orders);
+      document.getElementById('statAmount').textContent = formatNum(st.amount);
+
+      const tbody = document.getElementById('detailTableBody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-msg">لا توجد سجلات مطابقة للفلتر المحدد.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(r => `
+        <tr>
+          <td>${r.date}</td>
+          <td>${formatNum(r.calls)}</td>
+          <td>${formatNum(r.orders)}</td>
+          <td><strong>${formatNum(r.total)}</strong></td>
+          <td>
+            <button class="btn btn-danger btn-sm" onclick="deleteEntry('${r.id}')">حذف</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function addEntry(e) {
+      e.preventDefault();
+      if (!currentOperatorId) return;
+
+      const date = document.getElementById('entryDate').value;
+      const calls = Number(document.getElementById('entryCalls').value);
+      const orders = Number(document.getElementById('entryOrders').value);
+      const total = Number(document.getElementById('entryTotal').value);
+
+      records.push({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        operatorId: currentOperatorId,
+        date,
+        calls,
+        orders,
+        total
+      });
+
+      saveRecords();
+      document.getElementById('entryCalls').value = '';
+      document.getElementById('entryOrders').value = '';
+      document.getElementById('entryTotal').value = '';
+      renderAll();
+      showToast('تم حفظ السجل بنجاح');
+    }
+
+    function deleteEntry(id) {
+      if (!confirm('هل تريد حذف هذا السجل؟')) return;
+      records = records.filter(r => r.id !== id);
+      saveRecords();
+      renderAll();
+      showToast('تم حذف السجل');
+    }
+
+    function clearAllData() {
+      if (!confirm('هل أنت متأكد من مسح جميع السجلات لكل الموظفين؟')) return;
+      records = [];
+      saveRecords();
+      renderAll();
+      showToast('تم مسح جميع السجلات');
+    }
+
+    // نافذة التصدير والطباعة
+    function openExportModal(mode) {
+      document.getElementById('modalTitle').textContent =
+        mode === 'excel' ? 'تصدير البيانات إلى ملف إكسل' : 'طباعة تقرير الطلبيات';
+      document.getElementById('exportModal').classList.add('open');
+    }
+
+    function closeExportModal() {
+      document.getElementById('exportModal').classList.remove('open');
+    }
+
+    function toggleAllCheckboxes(checked) {
+      document.querySelectorAll('.op-export-cb').forEach(cb => cb.checked = checked);
+    }
+
+    function syncSelectAll() {
+      const cbs = [...document.querySelectorAll('.op-export-cb')];
+      document.getElementById('selectAllOps').checked = cbs.every(cb => cb.checked);
+    }
+
+    function getSelectedOperatorIds() {
+      return [...document.querySelectorAll('.op-export-cb:checked')].map(cb => cb.value);
+    }
+
+    function getFilterDescription() {
+      const y = document.getElementById('yearFilter').value;
+      const m = document.getElementById('monthFilter').value;
+      const p = document.getElementById('periodFilter').value;
+      if (p === 'week') return 'آخر 7 أيام';
+      if (p === 'month') return 'آخر 30 يوم';
+      const yText = y === 'all' ? 'كل السنوات' : `سنة ${y}`;
+      const mText = m === 'all' ? 'كل الأشهر' : `شهر ${m}`;
+      return `${yText} - ${mText}`;
+    }
+
+    function exportToExcel() {
+      const selectedIds = getSelectedOperatorIds();
+      if (selectedIds.length === 0) {
+        alert('يرجى تحديد موظف واحد على الأقل.');
+        return;
+      }
+
+      const summaryRows = [];
+      const detailRows = [];
+
+      selectedIds.forEach(id => {
+        const op = OPERATORS.find(o => o.id === id);
+        const list = getFilteredRecords(id);
+        const st = calcStats(list);
+
+        summaryRows.push({
+          'الموظف': op.name,
+          'عدد الأيام المسجلة': st.days,
+          'مجموع المكالمات': st.calls,
+          'مجموع عدد الطلبيات': st.orders,
+          'المجموع الكلي (المبلغ)': st.amount
+        });
+
+        list.forEach(r => {
+          detailRows.push({
+            'الموظف': op.name,
+            'التاريخ': r.date,
+            'عدد المكالمات': r.calls,
+            'عدد الطلبيات': r.orders,
+            'مجموع الطلبيات (المبلغ)': r.total
+          });
+        });
+      });
+
+      if (typeof XLSX !== 'undefined') {
+        const wb = XLSX.utils.book_new();
+        const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+        const wsDetails = XLSX.utils.json_to_sheet(detailRows);
+        XLSX.utils.book_append_sheet(wb, wsSummary, 'الملخص');
+        XLSX.utils.book_append_sheet(wb, wsDetails, 'التفاصيل اليومية');
+        XLSX.writeFile(wb, `طلبيات_مطعم_الفرح_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      } else {
+        // بديل CSV تلقائي في حال عدم وجود إنترنت
+        const headers = ['الموظف', 'التاريخ', 'عدد المكالمات', 'عدد الطلبيات', 'مجموع الطلبيات'];
+        const csvLines = [headers.join(',')];
+        detailRows.forEach(r => {
+          csvLines.push([r['الموظف'], r['التاريخ'], r['عدد المكالمات'], r['عدد الطلبيات'], r['مجموع الطلبيات (المبلغ)']].join(','));
+        });
+        const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `طلبيات_مطعم_الفرح.csv`;
+        link.click();
+      }
+
+      closeExportModal();
+      showToast('تم تجهيز وتحميل ملف الإكسل');
+    }
+
+    function printReport() {
+      const selectedIds = getSelectedOperatorIds();
+      if (selectedIds.length === 0) {
+        alert('يرجى تحديد موظف واحد على الأقل.');
+        return;
+      }
+
+      let grandCalls = 0, grandOrders = 0, grandAmount = 0;
+      const summaryRowsHtml = [];
+      const detailsHtml = [];
+
+      selectedIds.forEach(id => {
+        const op = OPERATORS.find(o => o.id === id);
+        const list = getFilteredRecords(id);
+        const st = calcStats(list);
+        grandCalls += st.calls;
+        grandOrders += st.orders;
+        grandAmount += st.amount;
+
+        summaryRowsHtml.push(`
+          <tr>
+            <td>${op.name}</td>
+            <td>${formatNum(st.days)}</td>
+            <td>${formatNum(st.calls)}</td>
+            <td>${formatNum(st.orders)}</td>
+            <td><strong>${formatNum(st.amount)}</strong></td>
+          </tr>
+        `);
+
+        detailsHtml.push(`
+          <div class="print-section-title">تفاصيل الموظف: ${op.name}</div>
+          <table>
+            <thead>
+              <tr>
+                <th>التاريخ</th>
+                <th>عدد المكالمات</th>
+                <th>عدد الطلبيات</th>
+                <th>مجموع الطلبيات</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.length ? list.map(r => `
+                <tr>
+                  <td>${r.date}</td>
+                  <td>${formatNum(r.calls)}</td>
+                  <td>${formatNum(r.orders)}</td>
+                  <td>${formatNum(r.total)}</td>
+                </tr>
+              `).join('') : `<tr><td colspan="4">لا توجد سجلات</td></tr>`}
+            </tbody>
+          </table>
+        `);
+      });
+
+      document.getElementById('printArea').innerHTML = `
+        <h2>تقرير طلبيات مطعم الفرح</h2>
+        <div class="print-meta">
+          الفترة: ${getFilterDescription()} | تاريخ الطباعة: ${new Date().toLocaleDateString('ar-SY')}
+        </div>
+        <div class="print-section-title">الملخص العام للموظفين المحددين</div>
+        <table>
+          <thead>
+            <tr>
+              <th>الموظف</th>
+              <th>الأيام المسجلة</th>
+              <th>مجموع المكالمات</th>
+              <th>مجموع الطلبيات</th>
+              <th>المجموع الكلي</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${summaryRowsHtml.join('')}
+            <tr style="background:#f5f5f5; font-weight:800;">
+              <td>الإجمالي الكلي</td>
+              <td>—</td>
+              <td>${formatNum(grandCalls)}</td>
+              <td>${formatNum(grandOrders)}</td>
+              <td>${formatNum(grandAmount)}</td>
+            </tr>
+          </tbody>
+        </table>
+        ${detailsHtml.join('')}
+      `;
+
+      closeExportModal();
+      setTimeout(() => window.print(), 200);
+    }
+
+    init();
+  </script>
+</body>
+</html>
